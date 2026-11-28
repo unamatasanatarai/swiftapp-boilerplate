@@ -56,7 +56,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(appMenuItem)
 
         let appMenu = NSMenu(title: AppConfig.appName)
-        appMenu.addItem(withTitle: "About \(AppConfig.appName)", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let aboutItem = NSMenuItem(title: "About \(AppConfig.appName)", action: #selector(showAboutPanel(_:)), keyEquivalent: "")
+        aboutItem.target = self
+        appMenu.addItem(aboutItem)
         appMenu.addItem(NSMenuItem.separator())
 
         let hideItem = NSMenuItem(title: "Hide \(AppConfig.appName)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
@@ -96,6 +98,26 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openWindowFromMenu() {
         showWindow()
+    }
+
+    static func aboutCreditsAttributedString(urlString: String = AppConfig.repositoryURL) -> NSAttributedString {
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.alignment = .center
+        let credits = NSMutableAttributedString(
+            string: urlString,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 11),
+                .paragraphStyle: paragraphStyle
+            ]
+        )
+        if let url = URL(string: urlString) {
+            credits.addAttribute(.link, value: url, range: NSRange(location: 0, length: credits.length))
+        }
+        return credits
+    }
+
+    @objc private func showAboutPanel(_ sender: Any?) {
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: Self.aboutCreditsAttributedString()])
     }
 
     @objc public func handleQuitRequested(_ sender: Any?) {

@@ -106,5 +106,11 @@ public enum AppTests {
             delegate.dismissQuitNotice(panel)
             delegate.hideQuitNotice(panel)
         }
+        testRunner("About credits include clickable repository URL") {
+            let credits = AppDelegate.aboutCreditsAttributedString()
+            assert(credits.string == AppConfig.repositoryURL)
+            let link = credits.attribute(.link, at: 0, effectiveRange: nil) as? URL
+            assert(link?.absoluteString == AppConfig.repositoryURL)
+        }
     }
 }

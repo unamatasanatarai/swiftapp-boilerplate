@@ -35,4 +35,6 @@ public enum AppConfig {
         infoString("CFBundleVersion"),
         trimmedContents(ofResource: "BUILD_NUMBER")
     ]) ?? "1"
+
+    public static let repositoryURL: String = "https://github.com/unamatasanatarai/swiftapp-boilerplate"
 }
