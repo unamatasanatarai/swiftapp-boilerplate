@@ -49,17 +49,3 @@ func write(_ data: Data, _ name: String) {
 // App icon (512 px)
 write(renderBadge(pixels: 512, inset: 26, radius: 92, fontSize: 210, yOffset: -6,
                   bg: .black, fg: .white), "AppIcon.png")
-
-// Status bar icons (18 pt, @1x and @2x)
-for scale in [1, 2] {
-    let s = CGFloat(scale)
-    let suffix = scale == 2 ? "@2x" : ""
-    // "_Dark" = black badge (for light menu bars), "_Light" = white badge (for dark menu bars)
-    let black = renderBadge(pixels: 18 * scale, inset: s, radius: 3.5 * s, fontSize: 10 * s,
-                            yOffset: -0.5 * s, bg: .black, fg: .white)
-    let white = renderBadge(pixels: 18 * scale, inset: s, radius: 3.5 * s, fontSize: 10 * s,
-                            yOffset: -0.5 * s, bg: .white, fg: .black)
-    write(black, "StatusBarIcon\(suffix).png")
-    write(black, "StatusBarIcon_Dark\(suffix).png")
-    write(white, "StatusBarIcon_Light\(suffix).png")
-}

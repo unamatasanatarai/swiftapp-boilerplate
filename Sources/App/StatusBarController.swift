@@ -10,43 +10,30 @@ public final class StatusBarController: NSObject {
     /// Callback invoked when user selects "Quit"
     public var onQuitRequested: (() -> Void)?
 
-    // Pre-rendered template badge icon initialized once.
-    // Using isTemplate = true delegates tinting to macOS WindowServer GPU compositor,
-    // eliminating appearance observation, KVO overhead, and dynamic drawing churn.
+    // Status bar icon loaded from Resources/AppIcon.png and scaled to 18x18 pt.
     private static let badgeIcon: NSImage = {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size, flipped: false) { rect in
-            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+        let targetSize = NSSize(width: 18, height: 18)
+        let sourceImage: NSImage? = {
+            if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "png"),
+               let img = NSImage(contentsOf: url) {
+                return img
+            }
+            return NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
+        }()
 
-            let badgeRect = rect.insetBy(dx: 1, dy: 1)
-            let path = NSBezierPath(roundedRect: badgeRect, xRadius: 3.5, yRadius: 3.5)
-            NSColor.black.setFill()
-            path.fill()
-
-            // Knock out "st" text using clear blend mode for monochrome template mask
-            ctx.saveGState()
-            ctx.setBlendMode(.clear)
-            let baseFont = NSFont.systemFont(ofSize: 10, weight: .bold)
-            let italicDescriptor = baseFont.fontDescriptor.withSymbolicTraits([.bold, .italic])
-            let font = NSFont(descriptor: italicDescriptor, size: 10) ?? baseFont
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: font,
-                .foregroundColor: NSColor.black
-            ]
-            let str = NSAttributedString(string: "st", attributes: attrs)
-            let strSize = str.size()
-            let strRect = NSRect(
-                x: (rect.width - strSize.width) / 2,
-                y: (rect.height - strSize.height) / 2 - 0.5,
-                width: strSize.width,
-                height: strSize.height
-            )
-            str.draw(in: strRect)
-            ctx.restoreGState()
-            return true
+        if let source = sourceImage, source.isValid {
+            let resized = NSImage(size: targetSize, flipped: false) { rect in
+                NSGraphicsContext.current?.imageInterpolation = .high
+                source.draw(in: rect, from: .zero, operation: .copy, fraction: 1.0)
+                return true
+            }
+            resized.isTemplate = false
+            return resized
         }
-        image.isTemplate = true
-        return image
+
+        let fallback = NSImage(size: targetSize)
+        fallback.isTemplate = true
+        return fallback
     }()
 
     public override init() {

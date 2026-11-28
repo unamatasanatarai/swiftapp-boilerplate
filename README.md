@@ -1,158 +1,147 @@
-# Swift Starter App Boilerplate
+# SwiftApp
 
 <p align="center">
-  <img src="Resources/AppIcon.png" width="128" height="128" alt="App Icon" />
+  <img src="Resources/AppIcon.png" width="128" height="128" alt="SwiftApp Icon" />
 </p>
 
-A minimal, zero-dependency macOS starter boilerplate written in native Swift and AppKit. Designed to be stripped clean, quickly configured, and used as the foundation for building lightweight menu bar (status bar) or desktop macOS applications.
+![Swift](https://img.shields.io/badge/Swift-5.7+-F05138?logo=swift&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-macOS%2012.0+-000000?logo=apple&logoColor=white)
+![Framework](https://img.shields.io/badge/Framework-AppKit-0D96F6)
+![Architecture](https://img.shields.io/badge/Arch-arm64%20%7C%20x86__64-555555)
+![Build](https://img.shields.io/badge/Build-Make%20%2B%20swiftc-4EAA25?logo=gnu-bash&logoColor=white)
+![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)
 
-## Quick Start
+A zero-dependency macOS application boilerplate written in native Swift and AppKit. It provides a configurable foundation for menu bar apps, standard Dock/window desktop apps, or hybrid applications without requiring an `.xcodeproj`. The repository replaces Xcode build overhead with direct `swiftc` compilation, incremental debug builds, TCC-persistent ad-hoc code signing, universal DMG packaging, and automated release workflows.
 
-```bash
-# Configure the app ID and name (run once, before the first build)
-make setup
+## Features
 
-# Build the application bundle
-make build
+- **Three Application UI Modes**: Switch between `both` (Dock icon, window, and status bar item), `statusbar` (menu bar only with `LSUIElement=true`), and `dock` (window and Dock icon only) via `make setup`, backed by templates in `templates/`.
+- **Fast Incremental Debug & Optimized Release Builds**: `make debug` and `make run` compile incrementally into `.build/debug/<arch>` using `-Onone` and `output-file-map.json`; `make build` compiles release binaries with `-Osize`, Whole-Module Optimization, ThinLTO, and dead-code stripping.
+- **Automatic Icon Pipeline**: Regenerates `Resources/AppIcon.icns` from `Resources/AppIcon.png` via `sips` and `iconutil` whenever the PNG changes, and scales `AppIcon.png` to `18x18` pt in `StatusBarController` for the menu bar item.
+- **Universal Binary & DMG Packaging**: Compiles `arm64` and `x86_64` slices in parallel and merges them with `lipo` (`make dmg`).
+- **TCC-Persistent Ad-Hoc Code Signing**: Signs `.app` bundles with hardened runtime (`--options runtime`) and a designated requirement pinned to `BUNDLE_ID` (`designated => identifier "<BUNDLE_ID>"`) so macOS permissions persist across local rebuilds.
+- **Lazy Window & Double-Cmd+Q HUD**: `AppDelegate` allocates the main `NSWindow` lazily on demand and intercepts `Cmd+Q` with a floating, click-through `RoundedHUDView` (`Press ⌘Q again to quit`) within a 2-second window.
+- **Automated Release Workflow**: `make release <x.y.z>` validates semantic versions and git state, summarizes commits via the Gemini API, runs unit tests, builds the DMG, commits `VERSION` and `BUILD_NUMBER`, tags `v<x.y.z>`, pushes, and publishes a GitHub Release via `gh`.
 
-# Launch the application
-make run
+## Tech Stack
 
-# Terminate running instances
-make kill
-
-# Run the test suite
-make test
-
-# Build the release DMG
-make dmg
-
-# Publish a new release (version is required and must be higher than the current one)
-make release 1.2.3
-
-# Reset permissions and macOS caches
-make revoke
-
-# Clean build artifacts
-make clean
-```
-
-## Makefile Targets
-
-| Target | Description |
-|---|---|
-| `make help` | Display available targets and descriptions |
-| `make setup` | Ask for the app ID and name and write them to `scripts/config.sh` |
-| `make build` | Compile the `.app` bundle into `build/`, incrementing `BUILD_NUMBER` |
-| `make run` | Terminate existing instances, rebuild, and launch the app |
-| `make kill` | Terminate running instances of the application |
-| `make test` | Run the native Swift test suite |
-| `make dmg` | Rebuild the app and package it in a styled DMG that uses the app icon |
-| `make release <version>` | Summarize all commits since the previous release, run tests, bump `VERSION`, build DMG, tag, and publish |
-| `make revoke` | Reset TCC permissions and flush macOS QuickLook & LaunchServices caches |
-| `make clean` | Remove `build/` artifacts and temporary test binaries |
+- **Language**: Swift 5.7+
+- **Frameworks**: AppKit, Cocoa, Foundation, `os.Logger`
+- **Build & Packaging**: GNU Make, Bash, `swiftc`, `lipo`, `codesign`, `sips`, `iconutil`, `PlistBuddy`
+- **Testing**: Native Swift test runner (`Tests/AppTests/TestMain.swift`)
+- **Release Tooling**: Git, `curl`, `jq`, GitHub CLI (`gh`), Gemini API
 
 ## Project Structure
 
 ```text
-swift-boilerplate/
-├── Makefile                # Build orchestration and lifecycle targets
-├── Package.swift           # Swift Package Manager manifest
-├── VERSION                 # Current semantic version
-├── BUILD_NUMBER            # Auto-incrementing build counter
-├── Resources/
-│   ├── AppIcon.icns        # Application icon (macOS icns)
-│   ├── AppIcon.png         # Generic black square with white italic "st"
-│   ├── StatusBarIcon.png   # 18x18 status bar icon ("st")
-│   ├── StatusBarIcon@2x.png# 36x36 retina status bar icon ("st")
-│   └── dmg_background*.png # DMG distribution styling
-├── Sources/
-│   └── App/
-│       ├── Main.swift                # Application entry point (@main)
-│       ├── AppDelegate.swift         # NSApplicationDelegate lifecycle
-│       ├── AppConfig.swift           # App metadata and version resolution
-│       └── StatusBarController.swift # Menu bar status item & menu
-├── templates/
-│   ├── AppDelegate.both.swift        # Template: Dock icon, window & status bar item (default)
-│   ├── AppDelegate.dock.swift        # Template: Dock icon & window only
-│   └── AppDelegate.statusbar.swift   # Template: Menu bar status item only
-├── Tests/
-│   └── AppTests/
-│       ├── AppTests.swift  # Minimal test suite
-│       └── TestMain.swift  # Test runner entry point
-└── scripts/
-    ├── config.sh           # App name, bundle ID, and build settings
-    ├── setup.sh            # Interactive app ID / name setup
-    ├── build.sh            # Direct swiftc compilation & code signing
-    ├── test.sh             # Native test compilation & execution
-    ├── build_dmg.sh        # DMG packaging script
-    └── release.sh          # Version bump & automated release workflow
+Makefile                        Build, run, test, DMG, and release orchestration
+Package.swift                   Swift Package Manager manifest (macOS 12.0+)
+VERSION                         Semantic version (X.Y.Z)
+BUILD_NUMBER                    Auto-incrementing build counter
+LICENSE                         GNU General Public License v2.0
+.release.sh                     Hook configuration for grel releases
+Sources/
+  App/
+    Main.swift                  @main entry point and NSApplication bootstrap
+    AppConfig.swift             Bundle metadata, version, and build number resolution
+    AppDelegate.swift           Application lifecycle, main menu, window, and Cmd+Q HUD
+    StatusBarController.swift   NSStatusItem setup, menu actions, and icon rendering
+templates/
+  AppDelegate.both.swift        Template for Dock + status bar mode
+  AppDelegate.dock.swift        Template for Dock-only mode
+  AppDelegate.statusbar.swift   Template for status bar-only mode
+Tests/
+  AppTests/
+    TestMain.swift              Native test runner entry point
+    AppTests.swift              Unit tests for AppConfig and StatusBarController
+Resources/
+  AppIcon.png                   Source application and status bar icon
+  AppIcon.icns                  Generated macOS icon bundle
+  dmg_background.png            DMG installer background (1x)
+  dmg_background@2x.png         DMG installer background (2x)
+scripts/
+  config.sh                     App metadata, target architectures, and signing config
+  setup.sh                      Interactive bundle ID, name, and UI mode setup
+  build_helpers.sh              SDK path caching, incremental swiftc, and .icns generation
+  build.sh                      App bundle compilation, Info.plist generation, and signing
+  test.sh                       Incremental unit test compilation and execution
+  build_dmg.sh                  Universal release build and DMG packaging
+  release.sh                    Release validation, Gemini release notes, and publishing
+  generate_icons.swift          Utility script to regenerate a placeholder AppIcon.png
 ```
 
-## Customizing
+## Installation
 
-Run `make setup` and enter your app ID (bundle identifier), app name, and app display name.
-The app name defaults to the last component of the ID, and the display name (which supports spaces)
-defaults to the app name (or previously configured display name). You will also be prompted for the application UI mode (default is `both`):
-- `both`: Desktop window, Dock icon, and menu bar status item (`AppDelegate.both.swift`, default)
-- `statusbar`: Menu bar status item only (no Dock icon, `LSUIElement=true`, `AppDelegate.statusbar.swift`)
-- `dock`: Regular desktop application with window and Dock icon (`LSUIElement=false`, `AppDelegate.dock.swift`)
+### Prerequisites
 
-When a choice is made, `setup.sh` replaces `Sources/App/AppDelegate.swift` from the corresponding template in `templates/` and updates [scripts/config.sh](scripts/config.sh). You can also edit them directly:
+- macOS 12.0 or later
+- Xcode Command Line Tools (`swiftc`, `xcrun`, `codesign`, `lipo`, `sips`, `iconutil`)
+- `make` and `bash`
+- For `make release` only: `git`, `curl`, `jq`, `gh` (authenticated), and a `GEMINI_API_KEY` environment variable
+
+### Setup
 
 ```bash
-export APP_NAME="MyApp"
-export APP_DISPLAY_NAME="My App" # Display name shown in Finder / Dock (supports spaces)
-export BUNDLE_ID="com.example.MyApp"
-export APP_MODE="both" # Options: both, statusbar, dock
-export LS_UI_ELEMENT="false" # Set to true if you want a menu-bar-only app
+git clone <repository-url>
+cd swift-boilerplate
+make setup
 ```
 
-## Build Rules
-
-- **Universal binary**: Builds for both Apple Silicon (`arm64`) and Intel (`x86_64`) by default, configured via `ARCHS` in `scripts/config.sh`.
-- **Version**: The app version is always the contents of the `VERSION` file (`X.Y.Z`). Every build
-  writes it to `CFBundleShortVersionString`; environment overrides are ignored.
-- **Build number**: Every `make build` (including `make run`, `make dmg`, and `make release`)
-  increments `BUILD_NUMBER` and writes it to `CFBundleVersion`.
-- **Permissions**: Builds are ad-hoc signed with a designated requirement pinned to the bundle ID
-  (`identifier "<BUNDLE_ID>"`) instead of the default per-build hash, so permissions granted in
-  System Settings persist across rebuilds. No keychain or certificate is involved, and the build
-  fails if the signed requirement differs. Changing the bundle ID starts with fresh permissions.
-  Use `make revoke` to reset permissions deliberately.
-- **DMG**: The disk image, its mounted volume, and its window use the app's icon.
-
-## Releasing
+`make setup` prompts for the bundle identifier, executable name, display name, and UI mode (`both`, `statusbar`, or `dock`), updates `scripts/config.sh`, and copies the matching template into `Sources/App/AppDelegate.swift`. You can also pass arguments non-interactively:
 
 ```bash
-export GEMINI_API_KEY="your-api-key"
-make release 1.2.3
+./scripts/setup.sh com.example.MyApp MyApp "My App" both
 ```
 
-- A version is required, must be `X.Y.Z`, and must be strictly greater than both `VERSION` and the
-  latest `vX.Y.Z` tag. Equal or lower versions are rejected.
-- The working tree must be clean (`BUILD_NUMBER` excepted).
-- The release runs in three phases: **gather, ask, do**.
-  1. **Gather** (read-only): validate the version, check the branch is not behind `origin` and `gh`
-     is authenticated, collect every commit between the previous release tag and `HEAD`, generate
-     the release notes (a Gemini summary, the complete commit list, and a compare link), and run
-     the unit tests.
-  2. **Ask**: print the full release preview: versions, build number, branch, the entire release
-     log (every commit with author, date, message, and changed files), the exact release notes,
-     and the list of actions. Nothing happens unless you type `yes`.
-  3. **Do**: set `VERSION`, build the DMG, commit `VERSION` and `BUILD_NUMBER`, tag `vX.Y.Z`, push,
-     and publish the GitHub release. If a step fails before the commit, `VERSION` is restored.
+## Usage
 
-### Releasing with `grel`
+| Command | Description |
+|---|---|
+| `make help` | List available Makefile targets |
+| `make setup` | Configure bundle ID, app name, display name, and UI mode |
+| `make debug` | Fast incremental single-architecture debug build (`-Onone`) |
+| `make build` | Release build (`-Osize`, WMO, ThinLTO) into `build/<APP_DISPLAY_NAME>.app` |
+| `make run` | Terminate running instances, run a debug build, and launch the app |
+| `make kill` | Terminate running instances of the app |
+| `make test` | Compile and run the native Swift unit test suite |
+| `make dmg` | Build universal (`arm64` + `x86_64`) `.app` bundle for DMG packaging |
+| `make release <x.y.z>` | Run tests, build DMG, generate release notes, tag, push, and publish |
+| `make revoke` | Reset TCC permissions (`tccutil`) and flush LaunchServices and QuickLook caches |
+| `make clean` | Remove `build/`, `.build/`, and `/tmp/RunSwiftTests*` |
 
-The repository also includes a `.release.sh` hook for releasing via `grel`:
+## Configuration
+
+Application and build settings live in `scripts/config.sh` and support environment overrides:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `APP_NAME` | `SwiftApp` | Executable and internal target name |
+| `APP_DISPLAY_NAME` | `Swift App` | Bundle display name shown in Finder and Dock |
+| `BUNDLE_ID` | `com.unamatasanatarai.SwiftApp` | Bundle identifier and ad-hoc signing requirement |
+| `APP_MODE` | `both` | UI mode (`both`, `statusbar`, `dock`) |
+| `MIN_MACOS_VERSION` | `12.0` | Minimum deployment target passed to `swiftc` |
+| `ARCHS` | `host` | Target architectures for `build`/`debug` (`host`, `arm64`, `x86_64`) |
+| `RELEASE_ARCHS` | `arm64 x86_64` | Target architectures for `make dmg` |
+| `SIGNING_IDENTITY` | `-` | Code signing identity (`-` for ad-hoc or Developer ID) |
+| `LS_UI_ELEMENT` | `false` | Sets `LSUIElement` in `Info.plist` (`true` hides Dock icon) |
+| `COPYRIGHT` | `Copyright © <year>. All rights reserved.` | `NSHumanReadableCopyright` in `Info.plist` |
+
+Additional build and release controls:
+
+- `VERSION` and `BUILD_NUMBER` files are the single source of truth for `CFBundleShortVersionString` and `CFBundleVersion`. Every build increments `BUILD_NUMBER`.
+- `DEBUG=1`, `FAST_BUILD=1`, and `REGISTER_CACHE=1` control debug compilation and LaunchServices/QuickLook cache refreshes in `scripts/build.sh`.
+- `GEMINI_API_KEY` (required for `make release`) and `GEMINI_MODEL` (default: `gemini-3.8-flash`) configure release note generation in `scripts/release.sh`.
+
+## Tests
+
+The test suite uses a custom native runner in `Tests/AppTests/TestMain.swift` without XCTest dependencies:
 
 ```bash
-# Preview release actions without making changes
-grel 1.2.3 --notes "Initial release" --preview
-
-# Perform release with piped or inline release notes
-gemini-release-notes | grel 1.2.3
-grel 1.2.3 --notes "Release notes text"
-grel 1.2.3 -f release-notes.md
+make test
 ```
+
+`scripts/test.sh` compiles `Sources/App/*.swift` (excluding `@main`) together with `Tests/AppTests/*.swift` incrementally into `.build/test/RunSwiftTests` and executes all assertions, reporting per-test and total execution times.
+
+## License
+
+This project is licensed under the GNU General Public License v2.0. See [LICENSE](LICENSE) for details.

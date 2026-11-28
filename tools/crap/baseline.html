@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>CRAP report · swift-boilerplate</title>
+<style>
+  :root {
+    --paper: #f5f4f0;
+    --surface: #ffffff;
+    --ink: #1a1c1e;
+    --ink-2: #53575c;
+    --ink-3: #868a8f;
+    --rule: #e2e0d9;
+    --rule-2: #cdc9bf;
+    --track: #ebe9e3;
+    --crap: #b3261e;
+    --crap-tint: #fbe8e5;
+        --ok: #2e6b4c;
+    --ok-tint: #e3f0e8;
+    --ok-bar: #8fb9a1;
+    --focus: #2357d9;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #131416;
+      --surface: #1b1c1f;
+      --ink: #ecebe7;
+      --ink-2: #a8aaad;
+      --ink-3: #74777b;
+      --rule: #2a2c30;
+      --rule-2: #3a3d42;
+      --track: #2a2c30;
+      --crap: #ff8a7a;
+      --crap-tint: #3a1d1a;
+      --ok: #79c99e;
+      --ok-tint: #17301f;
+      --ok-bar: #3f7a5b;
+      --focus: #7ea2ff;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 14px/1.45 var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 32px 48px; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+  button, input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Masthead */
+  .mast {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 8px 24px; flex-wrap: wrap;
+    padding-bottom: 14px; border-bottom: 1px solid var(--rule);
+  }
+  .mast h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+  .mast h1 span { color: var(--ink-3); font-weight: 400; margin: 0 6px; }
+  .mast p { margin: 0; color: var(--ink-3); font-size: 13px; }
+
+  /* Overview */
+  .overview {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 48px; padding: 32px 0 36px;
+  }
+  .eyebrow { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); }
+  .verdict-n { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .verdict-n strong {
+    font-size: 64px; line-height: 0.95; font-weight: 600; letter-spacing: -0.035em; color: var(--crap);
+  }
+  .verdict-n span { font-size: 17px; color: var(--ink-2); }
+  .verdict-n span b { color: var(--ink); font-weight: 600; }
+
+  .dist { display: flex; height: 10px; margin: 26px 0 10px; border-radius: 2px; overflow: hidden; gap: 2px; }
+  .dist i { display: block; min-width: 2px; }
+  .dist .d-ok { background: var(--ok-bar); }
+  .dist .d-crap { background: var(--crap); }
+  .legend { display: flex; gap: 6px 22px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+  .legend li { display: flex; align-items: center; gap: 7px; }
+  .legend b { color: var(--ink); font-weight: 600; }
+  .sw { width: 8px; height: 8px; border-radius: 1px; display: inline-block; }
+
+  .facts {
+    display: grid; grid-template-columns: repeat(4, auto); justify-content: start;
+    gap: 0 36px; margin: 30px 0 0; padding-top: 18px; border-top: 1px solid var(--rule);
+  }
+  .facts div { display: flex; flex-direction: column-reverse; gap: 2px; }
+  .facts dt { font-size: 12px; color: var(--ink-3); }
+  .facts dd { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .facts dd small { font-size: 13px; font-weight: 400; color: var(--ink-3); margin-left: 1px; }
+
+  .hotspots h2, .list-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .hotspots header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .hotspots header p { margin: 0; font-size: 12px; color: var(--ink-3); }
+  .hotspots ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .hotspots li { border-bottom: 1px solid var(--rule); }
+  .hs-empty { padding: 12px 0; color: var(--ink-3); }
+  .hs {
+    width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 72px 44px;
+    grid-template-rows: auto auto; column-gap: 14px; align-items: center;
+    padding: 8px 6px; margin: 0; border: 0; background: none; text-align: left; cursor: pointer;
+    border-radius: 3px;
+  }
+  .hs:hover { background: var(--surface); }
+  .hs[aria-pressed="true"] { background: var(--surface); box-shadow: inset 2px 0 0 var(--ink); }
+  .hs-name { font-family: var(--mono); font-size: 12.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hs-dir { grid-row: 2; font-size: 11.5px; color: var(--ink-3); }
+  .hs-bar { grid-column: 2; grid-row: 1 / span 2; height: 4px; background: var(--track); border-radius: 2px; overflow: hidden; }
+  .hs-bar span { display: block; height: 100%; background: var(--crap); opacity: .85; }
+  .hs-n { grid-column: 3; grid-row: 1 / span 2; text-align: right; font-weight: 600; }
+  .hs-of { color: var(--ink-3); font-weight: 400; font-size: 12px; }
+
+  /* Function list */
+  .list { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; }
+  .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px 0; flex-wrap: wrap; }
+  .kbd { font-family: var(--mono); font-size: 11px; color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: 3px; padding: 0 4px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 12px 18px 14px; border-bottom: 1px solid var(--rule); }
+  .search { flex: 1 1 260px; position: relative; }
+  .search input {
+    width: 100%; height: 32px; padding: 0 10px 0 30px;
+    border: 1px solid var(--rule-2); border-radius: 5px; background: var(--paper);
+  }
+  .search input::placeholder { color: var(--ink-3); }
+  .search svg { position: absolute; left: 9px; top: 9px; width: 14px; height: 14px; color: var(--ink-3); }
+
+  .seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 5px; padding: 2px; background: var(--paper); flex-wrap: wrap; }
+  .seg button {
+    border: 0; background: none; height: 26px; padding: 0 10px; border-radius: 3px; cursor: pointer;
+    color: var(--ink-2); font-size: 13px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--rule-2); }
+  .seg .c { color: var(--ink-3); font-size: 12px; }
+  .field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+  .field select, .field input {
+    height: 32px; border: 1px solid var(--rule-2); border-radius: 5px; background: var(--paper); padding: 0 8px;
+  }
+  .field input { width: 64px; }
+  .chip {
+    display: none; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 10px;
+    border-radius: 14px; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 12px;
+  }
+  .chip.on { display: inline-flex; }
+  .chip button { border: 0; background: none; color: inherit; width: 20px; height: 20px; border-radius: 10px; cursor: pointer; font-size: 14px; line-height: 1; }
+  .chip button:hover { background: rgba(127,127,127,.35); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    position: sticky; top: 0; z-index: 1; background: var(--surface);
+    text-align: left; font-weight: 500; font-size: 12px; color: var(--ink-3);
+    padding: 0; border-bottom: 1px solid var(--rule);
+  }
+  thead th button {
+    border: 0; background: none; width: 100%; text-align: inherit; padding: 10px 12px; cursor: pointer;
+    color: inherit; font-size: inherit; display: flex; gap: 4px; align-items: center; justify-content: inherit;
+  }
+  thead th:first-child button { padding-left: 18px; }
+  thead th button:hover { color: var(--ink); }
+  thead th[aria-sort] button { color: var(--ink); }
+  thead th[aria-sort="ascending"] button::after { content: "↑"; }
+  thead th[aria-sort="descending"] button::after { content: "↓"; }
+  th.r, td.r { text-align: right; }
+  th.r button { justify-content: flex-end; }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tbody td:first-child { padding-left: 18px; }
+  tbody td:last-child { padding-right: 18px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: color-mix(in srgb, var(--paper) 60%, transparent); }
+
+  .score { display: flex; align-items: center; gap: 10px; }
+  .score b { width: 34px; text-align: right; font-weight: 600; font-size: 14px; }
+  .lvl-crap b { color: var(--crap); }
+  .lvl-ok b { color: var(--ink-2); font-weight: 500; }
+  .meter { position: relative; width: 72px; height: 4px; background: var(--track); border-radius: 2px; }
+  .meter span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .meter i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--rule-2); z-index: 1; }
+  .lvl-crap .meter span { background: var(--crap); }
+  .lvl-ok .meter span { background: var(--ok-bar); }
+
+  .cov-low { color: var(--crap); }
+  .cov-zero { color: var(--crap); font-weight: 600; }
+  .muted { color: var(--ink-3); }
+
+  .fn, .loc { overflow-wrap: anywhere; }
+  .fn { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; }
+  .fn .ctx { color: var(--ink-3); }
+  .fn .typ { color: var(--ink-2); }
+  .fn .mem { color: var(--ink); font-weight: 600; }
+  .loc { margin-top: 2px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+  .loc .m-only { display: none; }
+
+  .empty td { padding: 48px 18px; text-align: center; color: var(--ink-2); }
+  .empty button { margin-left: 8px; border: 1px solid var(--rule-2); background: var(--paper); border-radius: 5px; padding: 4px 10px; cursor: pointer; }
+
+  .pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); }
+  .pager-nav { display: flex; align-items: center; gap: 6px; }
+  .pager-nav button { height: 30px; min-width: 30px; border: 1px solid var(--rule-2); background: var(--surface); border-radius: 5px; cursor: pointer; padding: 0 10px; }
+  .pager-nav button:disabled { opacity: .4; cursor: default; }
+
+  .notes { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; font-size: 12.5px; color: var(--ink-2); }
+  .notes h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink); }
+  .notes p { margin: 0; }
+  .notes code { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+
+  @media (max-width: 900px) {
+    .overview { grid-template-columns: 1fr; gap: 36px; }
+    .notes { grid-template-columns: 1fr; gap: 16px; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 20px 16px 36px; }
+    .overview { padding-top: 24px; }
+    .verdict-n strong { font-size: 52px; }
+    .facts { grid-template-columns: repeat(2, auto); gap: 14px 36px; }
+    .list { border-radius: 0; border-left: 0; border-right: 0; margin: 0 -16px; }
+    .list-head, .toolbar, .pager { padding-left: 16px; padding-right: 16px; }
+    .kbd-hint { display: none; }
+    table { table-layout: fixed; }
+    thead th[data-col="crap"] { width: 64px !important; }
+    thead th[data-col="coverage"] { width: 72px !important; }
+    .col-cx { display: none; }
+    .loc .m-only { display: inline; }
+    .meter { display: none; }
+    .score b { width: auto; }
+    tbody td, thead th button { padding-left: 8px; padding-right: 8px; }
+    tbody td:first-child, thead th:first-child button { padding-left: 16px; }
+    tbody td:last-child { padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="mast">
+    <h1>swift-boilerplate<span>/</span>CRAP report</h1>
+    <p>Sources/App · generated 28 Nov 2026, 18:56 UTC</p>
+  </header>
+
+  <section class="overview" aria-label="Summary">
+    <div>
+      <p class="eyebrow">Pass / fail against CRAP threshold 6</p>
+      <div class="verdict-n">
+        <strong>0</strong>
+        <span>of <b>50</b> functions · 0.0%</span>
+      </div>
+      <div class="dist" aria-hidden="true">
+        <i class="d-ok" style="flex-basis:100%"></i>
+        <i class="d-crap" style="flex-basis:0%"></i>
+      </div>
+      <ul class="legend">
+        <li><span class="sw" style="background:var(--ok-bar)"></span><b>50</b> pass (CRAP ≤ 6)</li>
+        <li><span class="sw" style="background:var(--crap)"></span><b>0</b> fail (CRAP > 6)</li>
+      </ul>
+      <dl class="facts">
+        <div><dt>Worst score</dt><dd>6.0</dd></div>
+        <div><dt>Average coverage</dt><dd>48.8<small>%</small></dd></div>
+        <div><dt>Average complexity</dt><dd>1.6</dd></div>
+        <div><dt>Never executed</dt><dd>24</dd></div>
+      </dl>
+    </div>
+
+    <aside class="hotspots" aria-labelledby="hs-title">
+      <header>
+        <h2 id="hs-title">Where the risk concentrates</h2>
+        <p>over limit / all functions</p>
+      </header>
+      <ol>
+<li class="hs-empty">No function is fail (CRAP > %%T%%).</li>
+      </ol>
+    </aside>
+  </section>
+
+  <section class="list" id="list" aria-labelledby="list-title">
+    <div class="list-head">
+      <h2 id="list-title">Functions</h2>
+      <span class="kbd-hint muted" style="font-size:12px">Press <span class="kbd">/</span> to search</span>
+    </div>
+    <div class="toolbar">
+      <label class="search">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5"/></svg>
+        <input type="search" id="q" placeholder="Function, type or file" aria-label="Search functions, types or files" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="seg" role="group" aria-label="Risk level">
+        <button type="button" data-risk="all" aria-pressed="true">All <span class="c">50</span></button>
+        <button type="button" data-risk="crap" aria-pressed="false">Fail <span class="c">0</span></button>
+        <button type="button" data-risk="pass" aria-pressed="false">Pass <span class="c">50</span></button>
+        <button type="button" data-risk="uncovered" aria-pressed="false">Untested <span class="c">24</span></button>
+      </div>
+      <label class="field">Area
+        <select id="dir">
+          <option value="">All</option>
+<option value="Sources/App/">App</option>
+        </select>
+      </label>
+      <label class="field">Score ≥
+        <input type="number" id="min" min="0" step="1" value="0" inputmode="decimal">
+      </label>
+      <span class="chip" id="fileChip"><span id="fileChipText"></span><button type="button" id="fileClear" aria-label="Clear file filter">×</button></span>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th data-col="crap" style="width:150px"><button type="button">CRAP</button></th>
+          <th data-col="complexity" class="r col-cx" style="width:96px"><button type="button">Complexity</button></th>
+          <th data-col="coverage" class="r" style="width:96px"><button type="button">Coverage</button></th>
+          <th data-col="name"><button type="button">Function</button></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <div class="pager">
+      <span id="range" aria-live="polite"></span>
+      <div class="pager-nav">
+        <label class="field">Rows
+          <select id="size">
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="250">250</option>
+            <option value="all">All</option>
+          </select>
+        </label>
+        <button type="button" id="prev" aria-label="Previous page">‹</button>
+        <span id="pageNo" class="num"></span>
+        <button type="button" id="next" aria-label="Next page">›</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="notes" aria-label="Method">
+    <div>
+      <h3>Score</h3>
+      <p><code>CRAP = cx² × (1 − cov)³ + cx</code>. Complexity that tests never reach grows the score fast; a fully covered function scores exactly its complexity.</p>
+    </div>
+    <div>
+      <h3>Threshold</h3>
+      <p>Pass when CRAP ≤ 6; fail when CRAP > 6. The common industry limit is 30; this project uses 6.</p>
+    </div>
+    <div>
+      <h3>Inputs</h3>
+      <p>Region coverage from <code>llvm-cov export</code>; cyclomatic complexity from lexed Swift tokens over each function's exact source range, nested closures scored separately. 13 implicit closures are counted in their parents.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = [{"id":"Sources/App/AppDelegate.swift:44:AppDelegate.getOrCreateWindow()","file":"Sources/App/AppDelegate.swift","line":44,"end_line":49,"name":"AppDelegate.getOrCreateWindow()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC17getOrCreateWindow33_9346BEE4FF31C797B560E7318C7CD379LLSo8NSWindowCyF","call_count":0,"complexity":2,"coverage":0.0,"covered_regions":0,"total_regions":3,"crap":6.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.getOrCreateWindow()"},{"id":"Sources/App/AppDelegate.swift:118:AppDelegate.handleQuitRequested(_:)","file":"Sources/App/AppDelegate.swift","line":118,"end_line":125,"name":"AppDelegate.handleQuitRequested(_:)","raw_symbol":"$s13RunSwiftTests11AppDelegateC19handleQuitRequestedyyypSgF","call_count":0,"complexity":2,"coverage":0.0,"covered_regions":0,"total_regions":4,"crap":6.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.handleQuitRequested(_:)"},{"id":"Sources/App/AppDelegate.swift:127:AppDelegate.terminateApplication()","file":"Sources/App/AppDelegate.swift","line":127,"end_line":135,"name":"AppDelegate.terminateApplication()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC20terminateApplication33_9346BEE4FF31C797B560E7318C7CD379LLs5NeverOyF","call_count":0,"complexity":2,"coverage":0.0,"covered_regions":0,"total_regions":3,"crap":6.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.terminateApplication()"},{"id":"Sources/App/StatusBarController.swift:112:StatusBarController.cleanup()","file":"Sources/App/StatusBarController.swift","line":112,"end_line":117,"name":"StatusBarController.cleanup()","raw_symbol":"$s13RunSwiftTests19StatusBarControllerC7cleanupyyF","call_count":0,"complexity":2,"coverage":0.0,"covered_regions":0,"total_regions":3,"crap":6.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.cleanup()"},{"id":"Sources/App/StatusBarController.swift:123:StatusBarController.quitAction()","file":"Sources/App/StatusBarController.swift","line":123,"end_line":131,"name":"StatusBarController.quitAction()","raw_symbol":"Sources/App/StatusBarController.swift:$s13RunSwiftTests19StatusBarControllerC10quitAction33_35E270CC6C660340607A26019AEAA940LLyyF","call_count":0,"complexity":2,"coverage":0.0,"covered_regions":0,"total_regions":5,"crap":6.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.quitAction()"},{"id":"Sources/App/AppDelegate.swift:172:AppDelegate.attachQuitNotice(_:)","file":"Sources/App/AppDelegate.swift","line":172,"end_line":180,"name":"AppDelegate.attachQuitNotice(_:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC16attachQuitNoticeySo6CGRectVSo7NSPanelCF","call_count":3,"complexity":5,"coverage":66.7,"covered_regions":2,"total_regions":3,"crap":5.93,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.attachQuitNotice(_:)"},{"id":"Sources/App/StatusBarController.swift:16:closure #1 in closure #1 in variable initialization expression of static StatusBarController.badgeIcon","file":"Sources/App/StatusBarController.swift","line":16,"end_line":22,"name":"closure #1 in closure #1 in variable initialization expression of static StatusBarController.badgeIcon","raw_symbol":"Sources/App/StatusBarController.swift:$s13RunSwiftTests19StatusBarControllerC9badgeIcon33_35E270CC6C660340607A26019AEAA940LLSo7NSImageCvpZfiAGyXEfU_AGSgyXEfU_","call_count":1,"complexity":4,"coverage":66.7,"covered_regions":2,"total_regions":3,"crap":4.59,"is_crap":false,"key":"Sources/App/StatusBarController.swift::closure #1 in closure #1 in variable initialization expression of static StatusBarController.badgeIcon"},{"id":"Sources/App/AppDelegate.swift:227:static AppDelegate.makeIconView()","file":"Sources/App/AppDelegate.swift","line":227,"end_line":235,"name":"static AppDelegate.makeIconView()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC12makeIconView33_9346BEE4FF31C797B560E7318C7CD379LLSo07NSImageH0CSgyFZ","call_count":1,"complexity":3,"coverage":66.7,"covered_regions":2,"total_regions":3,"crap":3.33,"is_crap":false,"key":"Sources/App/AppDelegate.swift::static AppDelegate.makeIconView()"},{"id":"Sources/App/StatusBarController.swift:14:closure #1 in variable initialization expression of static StatusBarController.badgeIcon","file":"Sources/App/StatusBarController.swift","line":14,"end_line":37,"name":"closure #1 in variable initialization expression of static StatusBarController.badgeIcon","raw_symbol":"Sources/App/StatusBarController.swift:$s13RunSwiftTests19StatusBarControllerC9badgeIcon33_35E270CC6C660340607A26019AEAA940LLSo7NSImageCvpZfiAGyXEfU_","call_count":1,"complexity":3,"coverage":66.7,"covered_regions":2,"total_regions":3,"crap":3.33,"is_crap":false,"key":"Sources/App/StatusBarController.swift::closure #1 in variable initialization expression of static StatusBarController.badgeIcon"},{"id":"Sources/App/AppConfig.swift:10:static AppConfig.trimmedContents(ofResource:in:)","file":"Sources/App/AppConfig.swift","line":10,"end_line":14,"name":"static AppConfig.trimmedContents(ofResource:in:)","raw_symbol":"Sources/App/AppConfig.swift:$s13RunSwiftTests9AppConfigO15trimmedContents10ofResource2inSSSgSS_So8NSBundleCtFZ","call_count":4,"complexity":3,"coverage":100.0,"covered_regions":3,"total_regions":3,"crap":3.0,"is_crap":false,"key":"Sources/App/AppConfig.swift::static AppConfig.trimmedContents(ofResource:in:)"},{"id":"Sources/App/AppDelegate.swift:101:static AppDelegate.isQuitShortcut(modifiers:characters:charactersIgnoringModifiers:)","file":"Sources/App/AppDelegate.swift","line":101,"end_line":103,"name":"static AppDelegate.isQuitShortcut(modifiers:characters:charactersIgnoringModifiers:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC14isQuitShortcut9modifiers10characters0J17IgnoringModifiersSbSo20NSEventModifierFlagsV_SSSgAJtFZ","call_count":7,"complexity":3,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":3.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::static AppDelegate.isQuitShortcut(modifiers:characters:charactersIgnoringModifiers:)"},{"id":"Sources/App/AppDelegate.swift:113:static AppDelegate.isQuitShortcut(event:)","file":"Sources/App/AppDelegate.swift","line":113,"end_line":116,"name":"static AppDelegate.isQuitShortcut(event:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC14isQuitShortcut5eventSbSo7NSEventCSg_tFZ","call_count":4,"complexity":3,"coverage":100.0,"covered_regions":3,"total_regions":3,"crap":3.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::static AppDelegate.isQuitShortcut(event:)"},{"id":"Sources/App/StatusBarController.swift:72:StatusBarController.setupMenu()","file":"Sources/App/StatusBarController.swift","line":72,"end_line":106,"name":"StatusBarController.setupMenu()","raw_symbol":"$s13RunSwiftTests19StatusBarControllerC9setupMenuyyF","call_count":1,"complexity":2,"coverage":75.0,"covered_regions":3,"total_regions":4,"crap":2.06,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.setupMenu()"},{"id":"Sources/App/AppDelegate.swift:105:static AppDelegate.shouldQuitImmediately(isKeyboardShortcut:now:lastRequest:threshold:)","file":"Sources/App/AppDelegate.swift","line":105,"end_line":107,"name":"static AppDelegate.shouldQuitImmediately(isKeyboardShortcut:now:lastRequest:threshold:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC21shouldQuitImmediately18isKeyboardShortcut3now11lastRequest9thresholdS2b_S3dtFZ","call_count":3,"complexity":2,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::static AppDelegate.shouldQuitImmediately(isKeyboardShortcut:now:lastRequest:threshold:)"},{"id":"Sources/App/AppDelegate.swift:189:AppDelegate.showQuitNotice()","file":"Sources/App/AppDelegate.swift","line":189,"end_line":204,"name":"AppDelegate.showQuitNotice()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC14showQuitNoticeyyF","call_count":2,"complexity":2,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.showQuitNotice()"},{"id":"Sources/App/AppDelegate.swift:206:AppDelegate.quitNoticeTimerFired()","file":"Sources/App/AppDelegate.swift","line":206,"end_line":210,"name":"AppDelegate.quitNoticeTimerFired()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC20quitNoticeTimerFiredyyF","call_count":2,"complexity":2,"coverage":100.0,"covered_regions":3,"total_regions":3,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.quitNoticeTimerFired()"},{"id":"Sources/App/AppDelegate.swift:219:static AppDelegate.makeLabel(_:size:weight:color:)","file":"Sources/App/AppDelegate.swift","line":219,"end_line":225,"name":"static AppDelegate.makeLabel(_:size:weight:color:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC9makeLabel33_9346BEE4FF31C797B560E7318C7CD379LL_4size6weight5colorSo11NSTextFieldCSS_12CoreGraphics7CGFloatVSo12NSFontWeightaSo7NSColorCSgtFZ","call_count":3,"complexity":2,"coverage":100.0,"covered_regions":3,"total_regions":3,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::static AppDelegate.makeLabel(_:size:weight:color:)"},{"id":"Sources/App/AppDelegate.swift:237:AppDelegate.createWindow()","file":"Sources/App/AppDelegate.swift","line":237,"end_line":267,"name":"AppDelegate.createWindow()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC12createWindowSo8NSWindowCyF","call_count":1,"complexity":2,"coverage":100.0,"covered_regions":3,"total_regions":3,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.createWindow()"},{"id":"Sources/App/StatusBarController.swift:53:StatusBarController.setupStatusItem()","file":"Sources/App/StatusBarController.swift","line":53,"end_line":60,"name":"StatusBarController.setupStatusItem()","raw_symbol":"Sources/App/StatusBarController.swift:$s13RunSwiftTests19StatusBarControllerC05setupD4Item33_35E270CC6C660340607A26019AEAA940LLyyF","call_count":1,"complexity":2,"coverage":100.0,"covered_regions":3,"total_regions":3,"crap":2.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.setupStatusItem()"},{"id":"Sources/App/AppDelegate.swift:19:AppDelegate.applicationDidFinishLaunching(_:)","file":"Sources/App/AppDelegate.swift","line":19,"end_line":36,"name":"AppDelegate.applicationDidFinishLaunching(_:)","raw_symbol":"$s13RunSwiftTests11AppDelegateC29applicationDidFinishLaunchingyy10Foundation12NotificationVF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.applicationDidFinishLaunching(_:)"},{"id":"Sources/App/AppDelegate.swift:24:closure #1 in AppDelegate.applicationDidFinishLaunching(_:)","file":"Sources/App/AppDelegate.swift","line":24,"end_line":26,"name":"closure #1 in AppDelegate.applicationDidFinishLaunching(_:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC29applicationDidFinishLaunchingyy10Foundation12NotificationVFyycfU_","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::closure #1 in AppDelegate.applicationDidFinishLaunching(_:)"},{"id":"Sources/App/AppDelegate.swift:27:closure #2 in AppDelegate.applicationDidFinishLaunching(_:)","file":"Sources/App/AppDelegate.swift","line":27,"end_line":29,"name":"closure #2 in AppDelegate.applicationDidFinishLaunching(_:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC29applicationDidFinishLaunchingyy10Foundation12NotificationVFyycfU0_","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::closure #2 in AppDelegate.applicationDidFinishLaunching(_:)"},{"id":"Sources/App/AppDelegate.swift:38:AppDelegate.showWindow()","file":"Sources/App/AppDelegate.swift","line":38,"end_line":42,"name":"AppDelegate.showWindow()","raw_symbol":"$s13RunSwiftTests11AppDelegateC10showWindowyyF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.showWindow()"},{"id":"Sources/App/AppDelegate.swift:51:AppDelegate.setupMainMenu()","file":"Sources/App/AppDelegate.swift","line":51,"end_line":95,"name":"AppDelegate.setupMainMenu()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC13setupMainMenu33_9346BEE4FF31C797B560E7318C7CD379LLyyF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.setupMainMenu()"},{"id":"Sources/App/AppDelegate.swift:97:AppDelegate.openWindowFromMenu()","file":"Sources/App/AppDelegate.swift","line":97,"end_line":99,"name":"AppDelegate.openWindowFromMenu()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC18openWindowFromMenu33_9346BEE4FF31C797B560E7318C7CD379LLyyF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.openWindowFromMenu()"},{"id":"Sources/App/AppDelegate.swift:201:closure #1 in AppDelegate.showQuitNotice()","file":"Sources/App/AppDelegate.swift","line":201,"end_line":203,"name":"closure #1 in AppDelegate.showQuitNotice()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC14showQuitNoticeyyFySo7NSTimerCYbcfU_","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::closure #1 in AppDelegate.showQuitNotice()"},{"id":"Sources/App/AppDelegate.swift:213:closure #1 in AppDelegate.dismissQuitNotice(_:)","file":"Sources/App/AppDelegate.swift","line":213,"end_line":216,"name":"closure #1 in AppDelegate.dismissQuitNotice(_:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC17dismissQuitNoticeyySo7NSPanelCFyycfU_","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::closure #1 in AppDelegate.dismissQuitNotice(_:)"},{"id":"Sources/App/AppDelegate.swift:269:AppDelegate.applicationShouldHandleReopen(_:hasVisibleWindows:)","file":"Sources/App/AppDelegate.swift","line":269,"end_line":272,"name":"AppDelegate.applicationShouldHandleReopen(_:hasVisibleWindows:)","raw_symbol":"$s13RunSwiftTests11AppDelegateC29applicationShouldHandleReopen_17hasVisibleWindowsSbSo13NSApplicationC_SbtF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.applicationShouldHandleReopen(_:hasVisibleWindows:)"},{"id":"Sources/App/AppDelegate.swift:274:AppDelegate.applicationShouldTerminate(_:)","file":"Sources/App/AppDelegate.swift","line":274,"end_line":276,"name":"AppDelegate.applicationShouldTerminate(_:)","raw_symbol":"$s13RunSwiftTests11AppDelegateC26applicationShouldTerminateySo013NSApplicationH5ReplyVSo0I0CF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.applicationShouldTerminate(_:)"},{"id":"Sources/App/AppDelegate.swift:278:AppDelegate.applicationWillTerminate(_:)","file":"Sources/App/AppDelegate.swift","line":278,"end_line":281,"name":"AppDelegate.applicationWillTerminate(_:)","raw_symbol":"$s13RunSwiftTests11AppDelegateC24applicationWillTerminateyy10Foundation12NotificationVF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.applicationWillTerminate(_:)"},{"id":"Sources/App/AppDelegate.swift:283:AppDelegate.applicationShouldTerminateAfterLastWindowClosed(_:)","file":"Sources/App/AppDelegate.swift","line":283,"end_line":285,"name":"AppDelegate.applicationShouldTerminateAfterLastWindowClosed(_:)","raw_symbol":"$s13RunSwiftTests11AppDelegateC47applicationShouldTerminateAfterLastWindowClosedySbSo13NSApplicationCF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.applicationShouldTerminateAfterLastWindowClosed(_:)"},{"id":"Sources/App/AppDelegate.swift:290:RoundedHUDView.draw(_:)","file":"Sources/App/AppDelegate.swift","line":290,"end_line":299,"name":"RoundedHUDView.draw(_:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests14RoundedHUDView33_9346BEE4FF31C797B560E7318C7CD379LLC4drawyySo6CGRectVF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::RoundedHUDView.draw(_:)"},{"id":"Sources/App/StatusBarController.swift:25:closure #2 in closure #1 in variable initialization expression of static StatusBarController.badgeIcon","file":"Sources/App/StatusBarController.swift","line":25,"end_line":29,"name":"closure #2 in closure #1 in variable initialization expression of static StatusBarController.badgeIcon","raw_symbol":"Sources/App/StatusBarController.swift:$s13RunSwiftTests19StatusBarControllerC9badgeIcon33_35E270CC6C660340607A26019AEAA940LLSo7NSImageCvpZfiAGyXEfU_SbSo6CGRectVcfU0_","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::closure #2 in closure #1 in variable initialization expression of static StatusBarController.badgeIcon"},{"id":"Sources/App/StatusBarController.swift:49:StatusBarController.currentStatusItem.getter","file":"Sources/App/StatusBarController.swift","line":49,"end_line":51,"name":"StatusBarController.currentStatusItem.getter","raw_symbol":"$s13RunSwiftTests19StatusBarControllerC07currentD4ItemSo08NSStatusH0CSgvg","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.currentStatusItem.getter"},{"id":"Sources/App/StatusBarController.swift:62:StatusBarController.updateIcon()","file":"Sources/App/StatusBarController.swift","line":62,"end_line":65,"name":"StatusBarController.updateIcon()","raw_symbol":"$s13RunSwiftTests19StatusBarControllerC10updateIconyyF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.updateIcon()"},{"id":"Sources/App/StatusBarController.swift:67:static StatusBarController.renderBadgeIcon(isDark:)","file":"Sources/App/StatusBarController.swift","line":67,"end_line":70,"name":"static StatusBarController.renderBadgeIcon(isDark:)","raw_symbol":"$s13RunSwiftTests19StatusBarControllerC15renderBadgeIcon6isDarkSo7NSImageCSb_tFZ","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::static StatusBarController.renderBadgeIcon(isDark:)"},{"id":"Sources/App/StatusBarController.swift:108:StatusBarController.refreshMenu()","file":"Sources/App/StatusBarController.swift","line":108,"end_line":110,"name":"StatusBarController.refreshMenu()","raw_symbol":"$s13RunSwiftTests19StatusBarControllerC11refreshMenuyyF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.refreshMenu()"},{"id":"Sources/App/StatusBarController.swift:119:StatusBarController.openWindowAction()","file":"Sources/App/StatusBarController.swift","line":119,"end_line":121,"name":"StatusBarController.openWindowAction()","raw_symbol":"Sources/App/StatusBarController.swift:$s13RunSwiftTests19StatusBarControllerC16openWindowAction33_35E270CC6C660340607A26019AEAA940LLyyF","call_count":0,"complexity":1,"coverage":0.0,"covered_regions":0,"total_regions":1,"crap":2.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.openWindowAction()"},{"id":"Sources/App/AppConfig.swift:6:static AppConfig.firstNonEmpty(_:)","file":"Sources/App/AppConfig.swift","line":6,"end_line":8,"name":"static AppConfig.firstNonEmpty(_:)","raw_symbol":"Sources/App/AppConfig.swift:$s13RunSwiftTests9AppConfigO13firstNonEmptyySSSgSayAEGFZ","call_count":6,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppConfig.swift::static AppConfig.firstNonEmpty(_:)"},{"id":"Sources/App/AppConfig.swift:7:closure #1 in static AppConfig.firstNonEmpty(_:)","file":"Sources/App/AppConfig.swift","line":7,"end_line":7,"name":"closure #1 in static AppConfig.firstNonEmpty(_:)","raw_symbol":"Sources/App/AppConfig.swift:$s13RunSwiftTests9AppConfigO13firstNonEmptyySSSgSayAEGFZA2EcfU_","call_count":13,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppConfig.swift::closure #1 in static AppConfig.firstNonEmpty(_:)"},{"id":"Sources/App/AppConfig.swift:7:closure #2 in static AppConfig.firstNonEmpty(_:)","file":"Sources/App/AppConfig.swift","line":7,"end_line":7,"name":"closure #2 in static AppConfig.firstNonEmpty(_:)","raw_symbol":"Sources/App/AppConfig.swift:$s13RunSwiftTests9AppConfigO13firstNonEmptyySSSgSayAEGFZSbSSXEfU0_","call_count":4,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppConfig.swift::closure #2 in static AppConfig.firstNonEmpty(_:)"},{"id":"Sources/App/AppConfig.swift:16:static AppConfig.infoString(_:)","file":"Sources/App/AppConfig.swift","line":16,"end_line":18,"name":"static AppConfig.infoString(_:)","raw_symbol":"Sources/App/AppConfig.swift:$s13RunSwiftTests9AppConfigO10infoString33_36BB4150182818629F89313CF345A5E6LLySSSgSSFZ","call_count":4,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppConfig.swift::static AppConfig.infoString(_:)"},{"id":"Sources/App/AppDelegate.swift:109:static AppDelegate.centeredOrigin(size:in:)","file":"Sources/App/AppDelegate.swift","line":109,"end_line":111,"name":"static AppDelegate.centeredOrigin(size:in:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC14centeredOrigin4size2inSo7CGPointVSo6CGSizeV_So6CGRectVtFZ","call_count":3,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::static AppDelegate.centeredOrigin(size:in:)"},{"id":"Sources/App/AppDelegate.swift:137:AppDelegate.hideQuitNotice(_:)","file":"Sources/App/AppDelegate.swift","line":137,"end_line":140,"name":"AppDelegate.hideQuitNotice(_:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC14hideQuitNoticeyySo7NSPanelCF","call_count":2,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.hideQuitNotice(_:)"},{"id":"Sources/App/AppDelegate.swift:142:static AppDelegate.makeQuitNoticePanel()","file":"Sources/App/AppDelegate.swift","line":142,"end_line":169,"name":"static AppDelegate.makeQuitNoticePanel()","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC19makeQuitNoticePanelSo7NSPanelCyFZ","call_count":4,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::static AppDelegate.makeQuitNoticePanel()"},{"id":"Sources/App/AppDelegate.swift:182:AppDelegate.fade(_:to:duration:completion:)","file":"Sources/App/AppDelegate.swift","line":182,"end_line":187,"name":"AppDelegate.fade(_:to:duration:completion:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC4fade_2to8duration10completionySo7NSPanelC_12CoreGraphics7CGFloatVSdyycSgtF","call_count":4,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.fade(_:to:duration:completion:)"},{"id":"Sources/App/AppDelegate.swift:183:closure #1 in AppDelegate.fade(_:to:duration:completion:)","file":"Sources/App/AppDelegate.swift","line":183,"end_line":186,"name":"closure #1 in AppDelegate.fade(_:to:duration:completion:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC4fade_2to8duration10completionySo7NSPanelC_12CoreGraphics7CGFloatVSdyycSgtFySo18NSAnimationContextCXEfU_","call_count":4,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::closure #1 in AppDelegate.fade(_:to:duration:completion:)"},{"id":"Sources/App/AppDelegate.swift:212:AppDelegate.dismissQuitNotice(_:)","file":"Sources/App/AppDelegate.swift","line":212,"end_line":217,"name":"AppDelegate.dismissQuitNotice(_:)","raw_symbol":"Sources/App/AppDelegate.swift:$s13RunSwiftTests11AppDelegateC17dismissQuitNoticeyySo7NSPanelCF","call_count":2,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/AppDelegate.swift::AppDelegate.dismissQuitNotice(_:)"},{"id":"Sources/App/StatusBarController.swift:39:StatusBarController.init()","file":"Sources/App/StatusBarController.swift","line":39,"end_line":43,"name":"StatusBarController.init()","raw_symbol":"$s13RunSwiftTests19StatusBarControllerCACycfc","call_count":1,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.init()"},{"id":"Sources/App/StatusBarController.swift:45:StatusBarController.currentMenu.getter","file":"Sources/App/StatusBarController.swift","line":45,"end_line":47,"name":"StatusBarController.currentMenu.getter","raw_symbol":"$s13RunSwiftTests19StatusBarControllerC11currentMenuSo6NSMenuCvg","call_count":2,"complexity":1,"coverage":100.0,"covered_regions":1,"total_regions":1,"crap":1.0,"is_crap":false,"key":"Sources/App/StatusBarController.swift::StatusBarController.currentMenu.getter"}];
+const LIMIT = 6.0;
+const SCALE = Math.max(LIMIT * 2, ...DATA.map(f => f.crap));
+
+const $ = id => document.getElementById(id);
+const state = { q: '', risk: 'all', dir: '', file: '', min: 0, col: 'crap', asc: false, size: 50, page: 1, rows: DATA };
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function level(f) {
+  return f.is_crap ? 'crap' : 'ok';
+}
+
+// "closure #1 in static Foo.bar(_:)" -> context, type, member
+function splitName(name) {
+  const cut = Math.max(name.lastIndexOf(' in '), name.lastIndexOf(' of '));
+  let ctx = cut >= 0 ? name.slice(0, cut + 4) : '';
+  let main = cut >= 0 ? name.slice(cut + 4) : name;
+  const mod = main.match(/^(static |class )/);
+  if (mod) { ctx += mod[1]; main = main.slice(mod[1].length); }
+  const paren = main.indexOf('(');
+  const head = paren >= 0 ? main.slice(0, paren) : main;
+  const dot = paren >= 0 ? head.lastIndexOf('.') : head.indexOf('.');
+  return { ctx, typ: dot >= 0 ? main.slice(0, dot + 1) : '', mem: dot >= 0 ? main.slice(dot + 1) : main };
+}
+
+function matches(f) {
+  if (state.risk === 'crap' && !f.is_crap) return false;
+  if (state.risk === 'pass' && f.is_crap) return false;
+  if (state.risk === 'uncovered' && f.coverage > 0) return false;
+  if (f.crap < state.min) return false;
+  if (state.file && f.file !== state.file) return false;
+  if (state.dir && !(f.file.startsWith(state.dir) && f.file.indexOf('/', state.dir.length) < 0)) return false;
+  if (state.q) {
+    const q = state.q;
+    return f.name.toLowerCase().includes(q) || f.file.toLowerCase().includes(q) || String(f.line) === q;
+  }
+  return true;
+}
+
+function update() {
+  const { col, asc } = state;
+  state.rows = DATA.filter(matches).sort((a, b) => {
+    const d = typeof a[col] === 'string' ? a[col].localeCompare(b[col]) : a[col] - b[col];
+    return (asc ? d : -d) || b.crap - a.crap;
+  });
+  state.page = 1;
+  render();
+}
+
+function row(f) {
+  const lvl = level(f);
+  const n = splitName(f.name);
+  const fill = Math.min(100, f.crap / SCALE * 100);
+  const covCls = f.coverage === 0 ? 'cov-zero' : f.coverage < 50 ? 'cov-low' : '';
+  const label = lvl === 'crap' ? 'fail' : 'pass';
+  return `<tr>
+    <td><div class="score lvl-${lvl}" title="${label}"><b>${f.crap.toFixed(1)}</b><span class="meter"><span style="width:${fill}%"></span><i style="left:${LIMIT / SCALE * 100}%"></i></span></div></td>
+    <td class="r col-cx">${f.complexity}</td>
+    <td class="r ${covCls}">${f.coverage.toFixed(f.coverage % 1 ? 1 : 0)}<span class="muted">%</span></td>
+    <td><div class="fn"><span class="ctx">${esc(n.ctx)}</span><span class="typ">${esc(n.typ)}</span><span class="mem">${esc(n.mem)}</span></div>
+      <div class="loc">${esc(f.file.replace(/^Sources\/App\//, ''))}:${f.line}<span class="m-only"> · cx ${f.complexity}</span></div></td>
+  </tr>`;
+}
+
+function render() {
+  const total = state.rows.length;
+  const size = state.size === 'all' ? Math.max(total, 1) : state.size;
+  const pages = Math.max(1, Math.ceil(total / size));
+  state.page = Math.min(state.page, pages);
+  const start = (state.page - 1) * size;
+  const end = Math.min(start + size, total);
+
+  $('rows').innerHTML = total
+    ? state.rows.slice(start, end).map(row).join('')
+    : '<tr class="empty"><td colspan="4">No functions match these filters.<button type="button" id="reset">Clear filters</button></td></tr>';
+  if (!total) $('reset').addEventListener('click', resetFilters);
+
+  $('range').textContent = total ? `${(start + 1).toLocaleString()}–${end.toLocaleString()} of ${total.toLocaleString()}` : '0 results';
+  $('pageNo').textContent = `${state.page} / ${pages}`;
+  $('prev').disabled = state.page <= 1;
+  $('next').disabled = state.page >= pages;
+
+  document.querySelectorAll('thead th').forEach(th => {
+    if (th.dataset.col === state.col) th.setAttribute('aria-sort', state.asc ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
+  });
+  document.querySelectorAll('[data-risk]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.risk === state.risk)));
+  document.querySelectorAll('.hs').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.file === state.file)));
+  $('fileChip').classList.toggle('on', !!state.file);
+  $('fileChipText').textContent = state.file.split('/').pop();
+}
+
+function resetFilters() {
+  Object.assign(state, { q: '', risk: 'all', dir: '', file: '', min: 0 });
+  $('q').value = ''; $('dir').value = ''; $('min').value = 0;
+  update();
+}
+
+$('q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); update(); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.value) { e.target.value = ''; state.q = ''; update(); } });
+$('dir').addEventListener('change', e => { state.dir = e.target.value; update(); });
+$('min').addEventListener('input', e => { state.min = parseFloat(e.target.value) || 0; update(); });
+$('size').addEventListener('change', e => { state.size = e.target.value === 'all' ? 'all' : +e.target.value; update(); });
+$('prev').addEventListener('click', () => { state.page--; render(); });
+$('next').addEventListener('click', () => { state.page++; render(); });
+$('fileClear').addEventListener('click', () => { state.file = ''; update(); });
+document.querySelectorAll('[data-risk]').forEach(b => b.addEventListener('click', () => { state.risk = b.dataset.risk; update(); }));
+document.querySelectorAll('.hs').forEach(b => b.addEventListener('click', () => {
+  state.file = state.file === b.dataset.file ? '' : b.dataset.file;
+  update();
+  if (state.file) $('list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}));
+document.querySelectorAll('thead th').forEach(th => th.querySelector('button').addEventListener('click', () => {
+  const col = th.dataset.col;
+  state.asc = state.col === col ? !state.asc : col === 'name' || col === 'coverage';
+  state.col = col;
+  update();
+}));
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+    e.preventDefault();
+    $('q').focus();
+  }
+});
+
+update();
+</script>
+</body>
+</html>

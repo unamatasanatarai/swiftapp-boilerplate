@@ -7,19 +7,12 @@ project_dir="$(cd "${script_dir}/.." && pwd)"
 cd "$project_dir"
 
 source "${script_dir}/config.sh"
+source "${script_dir}/build_helpers.sh"
 
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/${APP_NAME,,}"
 mkdir -p "$cache_dir"
 
-sdk_file="${cache_dir}/sdk_path.tmp"
-xcrun --show-sdk-path >"$sdk_file" 2>/dev/null
-if [[ ! -s "$sdk_file" ]]; then
-    rm -f "$sdk_file"
-    printf '%s\n' "Error: Failed to obtain SDK path from xcrun" >&2
-    exit 1
-fi
-IFS= read -r sdk_path <"$sdk_file"
-rm -f "$sdk_file"
+sdk_path="$(resolve_sdk_path "$cache_dir")"
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     printf '%s\n' "Error: VERSION file must contain a version like 1.2.3 (found '${VERSION}')" >&2
@@ -48,9 +41,15 @@ if [[ "$app_name" != "$app_display_name" && -d "${build_dir}/${app_name}.app" ]]
     rm -rf "${build_dir}/${app_name}.app"
 fi
 
+is_new_bundle=false
+if [[ ! -d "$app_dir" ]]; then
+    is_new_bundle=true
+fi
+
 mkdir -p "$macos_dir" "$resources_dir"
 
 if [[ -d "Resources" ]]; then
+    ensure_app_icon_icns "Resources"
     cp -R Resources/. "${resources_dir}/"
 fi
 
@@ -63,22 +62,6 @@ sources=()
 while IFS= read -r file; do
     sources+=("$file")
 done < <(find Sources/App -type f -name "*.swift" | sort)
-
-host_arch() {
-    case "$(uname -m)" in
-    arm64 | aarch64) printf '%s\n' "arm64" ;;
-    *) printf '%s\n' "x86_64" ;;
-    esac
-}
-
-normalize_arch() {
-    case "$1" in
-    intel | x86_64 | amd64) printf '%s\n' "x86_64" ;;
-    silicon | apple-silicon | arm64 | aarch64) printf '%s\n' "arm64" ;;
-    host | current | native) host_arch ;;
-    *) printf '%s\n' "$1" ;;
-    esac
-}
 
 arch_list=()
 for a in ${ARCHS:-host}; do
@@ -109,11 +92,23 @@ fi
 
 printf '%s\n' "Compiling ${app_name} v${VERSION} (Build ${BUILD_NUMBER}) [${build_mode}] for ${arch_list[*]} (${#sources[@]} source files)..."
 if [[ ${#arch_list[@]} -eq 1 ]]; then
-    swiftc -sdk "$sdk_path" \
-        -target "${arch_list[0]}-apple-macos${MIN_MACOS_VERSION}" \
-        "${swiftc_flags[@]}" \
-        "${sources[@]}" \
-        -o "${macos_dir}/${app_name}"
+    arch="${arch_list[0]}"
+    if [[ "$build_mode" == "debug" ]]; then
+        compile_swift_incremental \
+            ".build/debug/${arch}" \
+            "$app_name" \
+            "$sdk_path" \
+            "${macos_dir}/${app_name}" \
+            -target "${arch}-apple-macos${MIN_MACOS_VERSION}" \
+            "${swiftc_flags[@]}" \
+            -- "${sources[@]}"
+    else
+        swiftc -sdk "$sdk_path" \
+            -target "${arch}-apple-macos${MIN_MACOS_VERSION}" \
+            "${swiftc_flags[@]}" \
+            "${sources[@]}" \
+            -o "${macos_dir}/${app_name}"
+    fi
 else
     tmp_build_dir="$(mktemp -d "${TMPDIR:-/tmp}/${app_name}_build.XXXXXX")"
     trap 'rm -rf "$tmp_build_dir"' EXIT
@@ -122,11 +117,22 @@ else
     for arch in "${arch_list[@]}"; do
         slice_bin="${tmp_build_dir}/${app_name}_${arch}"
         slice_bins+=("$slice_bin")
-        swiftc -sdk "$sdk_path" \
-            -target "${arch}-apple-macos${MIN_MACOS_VERSION}" \
-            "${swiftc_flags[@]}" \
-            "${sources[@]}" \
-            -o "$slice_bin" &
+        if [[ "$build_mode" == "debug" ]]; then
+            compile_swift_incremental \
+                ".build/debug/${arch}" \
+                "$app_name" \
+                "$sdk_path" \
+                "$slice_bin" \
+                -target "${arch}-apple-macos${MIN_MACOS_VERSION}" \
+                "${swiftc_flags[@]}" \
+                -- "${sources[@]}" &
+        else
+            swiftc -sdk "$sdk_path" \
+                -target "${arch}-apple-macos${MIN_MACOS_VERSION}" \
+                "${swiftc_flags[@]}" \
+                "${sources[@]}" \
+                -o "$slice_bin" &
+        fi
         pids+=($!)
     done
     compile_err=0
@@ -231,7 +237,7 @@ if [[ "$signing_identity" == "-" ]]; then
     fi
 fi
 
-if [[ "${DEBUG:-0}" != "1" && "${FAST_BUILD:-0}" != "1" ]]; then
+if [[ "${DEBUG:-0}" != "1" && "${FAST_BUILD:-0}" != "1" ]] && [[ "$is_new_bundle" == true || "${REGISTER_CACHE:-0}" == "1" ]]; then
     printf '%s\n' "Refreshing macOS LaunchServices cache..."
     touch "$app_dir"
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -R "$app_dir" >/dev/null 2>&1 || true

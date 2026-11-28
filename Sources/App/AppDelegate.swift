@@ -98,106 +98,143 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         showWindow()
     }
 
+    static func isQuitShortcut(modifiers: NSEvent.ModifierFlags, characters: String?, charactersIgnoringModifiers: String?) -> Bool {
+        modifiers.contains(.command) && (charactersIgnoringModifiers == "q" || characters == "q")
+    }
+
+    static func shouldQuitImmediately(isKeyboardShortcut: Bool, now: TimeInterval, lastRequest: TimeInterval, threshold: TimeInterval) -> Bool {
+        !isKeyboardShortcut || (now - lastRequest <= threshold)
+    }
+
+    static func centeredOrigin(size: NSSize, in rect: NSRect) -> NSPoint {
+        NSPoint(x: round(rect.midX - size.width / 2), y: round(rect.midY - size.height / 2))
+    }
+
+    static func isQuitShortcut(event: NSEvent?) -> Bool {
+        guard let event = event, event.type == .keyDown else { return false }
+        return isQuitShortcut(modifiers: event.modifierFlags, characters: event.characters, charactersIgnoringModifiers: event.charactersIgnoringModifiers)
+    }
+
     @objc public func handleQuitRequested(_ sender: Any?) {
         let now = ProcessInfo.processInfo.systemUptime
-        let isKeyboardShortcut: Bool = {
-            guard let event = NSApp.currentEvent, event.type == .keyDown else { return false }
-            return event.modifierFlags.contains(.command) && (event.charactersIgnoringModifiers == "q" || event.characters == "q")
-        }()
-
-        if !isKeyboardShortcut || (now - lastQuitRequestTime <= doubleQuitThreshold) {
-            quitNoticeTimer?.invalidate()
-            if let panel = quitNoticeWindow {
-                mainWindow?.removeChildWindow(panel)
-                panel.orderOut(nil)
-            }
-            statusBarController?.cleanup()
-            NSApp.terminate(nil)
-            exit(0)
+        if Self.shouldQuitImmediately(isKeyboardShortcut: Self.isQuitShortcut(event: NSApp.currentEvent), now: now, lastRequest: lastQuitRequestTime, threshold: doubleQuitThreshold) {
+            terminateApplication()
         }
-
         lastQuitRequestTime = now
         showQuitNotice()
     }
 
-    private func showQuitNotice() {
+    private func terminateApplication() -> Never {
+        quitNoticeTimer?.invalidate()
+        if let panel = quitNoticeWindow {
+            hideQuitNotice(panel)
+        }
+        statusBarController?.cleanup()
+        NSApp.terminate(nil)
+        exit(0)
+    }
+
+    func hideQuitNotice(_ panel: NSPanel) {
+        mainWindow?.removeChildWindow(panel)
+        panel.orderOut(nil)
+    }
+
+    static func makeQuitNoticePanel() -> NSPanel {
+        let size = NSSize(width: 210, height: 38)
+        let panel = NSPanel(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.level = .floating
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.ignoresMouseEvents = true
+
+        let container = RoundedHUDView(frame: NSRect(origin: .zero, size: size))
+        let label = NSTextField(labelWithString: "Press ⌘Q again to quit")
+        label.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        label.textColor = .white
+        label.alignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: container.centerYAnchor)
+        ])
+        panel.contentView = container
+        return panel
+    }
+
+    /// Attaches the panel to the main window when visible, else to the screen; returns the rect to center in.
+    func attachQuitNotice(_ panel: NSPanel) -> NSRect {
+        if let appWin = mainWindow, appWin.isVisible {
+            appWin.addChildWindow(panel, ordered: .above)
+            return appWin.frame
+        }
+        panel.orderFrontRegardless()
+        let screen = NSScreen.main ?? NSScreen.screens.first
+        return screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 800, height: 600)
+    }
+
+    func fade(_ panel: NSPanel, to alpha: CGFloat, duration: TimeInterval, completion: (() -> Void)? = nil) {
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = duration
+            panel.animator().alphaValue = alpha
+        }, completionHandler: completion)
+    }
+
+    func showQuitNotice() {
         quitNoticeTimer?.invalidate()
 
-        let panel: NSPanel
-        if let existing = quitNoticeWindow {
-            panel = existing
-        } else {
-            let newPanel = NSPanel(
-                contentRect: NSRect(x: 0, y: 0, width: 210, height: 38),
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            newPanel.level = .floating
-            newPanel.isOpaque = false
-            newPanel.backgroundColor = .clear
-            newPanel.hasShadow = true
-            newPanel.ignoresMouseEvents = true
+        let panel = quitNoticeWindow ?? Self.makeQuitNoticePanel()
+        quitNoticeWindow = panel
 
-            let container = RoundedHUDView(frame: NSRect(x: 0, y: 0, width: 210, height: 38))
-            let label = NSTextField(labelWithString: "Press ⌘Q again to quit")
-            label.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-            label.textColor = .white
-            label.alignment = .center
-            label.isBezeled = false
-            label.drawsBackground = false
-            label.isEditable = false
-            label.isSelectable = false
-            label.translatesAutoresizingMaskIntoConstraints = false
-            container.addSubview(label)
-
-            NSLayoutConstraint.activate([
-                label.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-                label.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-            ])
-
-            newPanel.contentView = container
-            self.quitNoticeWindow = newPanel
-            panel = newPanel
-        }
-
-        // Center directly inside the application window if visible, otherwise center on screen
-        let centerRect: NSRect
-        if let appWin = mainWindow, appWin.isVisible {
-            centerRect = appWin.frame
-            appWin.addChildWindow(panel, ordered: .above)
-        } else if let screen = NSScreen.main ?? NSScreen.screens.first {
-            centerRect = screen.visibleFrame
-            panel.orderFrontRegardless()
-        } else {
-            centerRect = NSRect(x: 0, y: 0, width: 800, height: 600)
-            panel.orderFrontRegardless()
-        }
-
-        let x = centerRect.midX - panel.frame.width / 2
-        let y = centerRect.midY - panel.frame.height / 2
-        panel.setFrameOrigin(NSPoint(x: round(x), y: round(y)))
+        let centerRect = attachQuitNotice(panel)
+        panel.setFrameOrigin(Self.centeredOrigin(size: panel.frame.size, in: centerRect))
 
         panel.alphaValue = 0.0
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.15
-            panel.animator().alphaValue = 1.0
-        }
+        fade(panel, to: 1.0, duration: 0.15)
 
-        quitNoticeTimer = Timer.scheduledTimer(withTimeInterval: doubleQuitThreshold, repeats: false) { [weak self, weak panel] _ in
-            guard let self = self, let panel = panel else { return }
-            NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.25
-                panel.animator().alphaValue = 0.0
-            }, completionHandler: {
-                self.mainWindow?.removeChildWindow(panel)
-                panel.orderOut(nil)
-                self.lastQuitRequestTime = 0
-            })
+        quitNoticeTimer = Timer.scheduledTimer(withTimeInterval: doubleQuitThreshold, repeats: false) { [weak self] _ in
+            self?.quitNoticeTimerFired()
         }
     }
 
-    private func createWindow() -> NSWindow {
+    func quitNoticeTimerFired() {
+        if let panel = quitNoticeWindow {
+            dismissQuitNotice(panel)
+        }
+    }
+
+    func dismissQuitNotice(_ panel: NSPanel) {
+        fade(panel, to: 0.0, duration: 0.25) { [weak self] in
+            self?.hideQuitNotice(panel)
+            self?.lastQuitRequestTime = 0
+        }
+    }
+
+    private static func makeLabel(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSColor? = nil) -> NSTextField {
+        let label = NSTextField(labelWithString: text)
+        label.font = NSFont.systemFont(ofSize: size, weight: weight)
+        if let color = color { label.textColor = color }
+        label.alignment = .center
+        return label
+    }
+
+    private static func makeIconView() -> NSImageView? {
+        guard let image = NSImage(named: "AppIcon") ?? NSApp.applicationIconImage else { return nil }
+        let view = NSImageView(image: image)
+        view.imageScaling = .scaleProportionallyUpOrDown
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.widthAnchor.constraint(equalToConstant: 80).isActive = true
+        view.heightAnchor.constraint(equalToConstant: 80).isActive = true
+        return view
+    }
+
+    func createWindow() -> NSWindow {
         let win = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 340),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -214,32 +251,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         container.spacing = 14
         container.edgeInsets = NSEdgeInsets(top: 36, left: 32, bottom: 36, right: 32)
 
-        let iconImage = NSImage(named: "AppIcon") ?? NSApp.applicationIconImage
-        if let iconImage = iconImage {
-            let iconView = NSImageView(image: iconImage)
-            iconView.imageScaling = .scaleProportionallyUpOrDown
-            iconView.translatesAutoresizingMaskIntoConstraints = false
-            iconView.widthAnchor.constraint(equalToConstant: 80).isActive = true
-            iconView.heightAnchor.constraint(equalToConstant: 80).isActive = true
+        if let iconView = Self.makeIconView() {
             container.addArrangedSubview(iconView)
         }
-
-        let titleLabel = NSTextField(labelWithString: AppConfig.appName)
-        titleLabel.font = NSFont.systemFont(ofSize: 22, weight: .bold)
-        titleLabel.alignment = .center
-        container.addArrangedSubview(titleLabel)
-
-        let versionLabel = NSTextField(labelWithString: "Version \(AppConfig.version) (Build \(AppConfig.buildNumber))")
-        versionLabel.font = NSFont.systemFont(ofSize: 13, weight: .regular)
-        versionLabel.textColor = .secondaryLabelColor
-        versionLabel.alignment = .center
-        container.addArrangedSubview(versionLabel)
-
-        let statusLabel = NSTextField(labelWithString: "Your macOS application is running.")
-        statusLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        statusLabel.textColor = .labelColor
-        statusLabel.alignment = .center
-        container.addArrangedSubview(statusLabel)
+        container.addArrangedSubview(Self.makeLabel(AppConfig.appName, size: 22, weight: .bold))
+        container.addArrangedSubview(Self.makeLabel("Version \(AppConfig.version) (Build \(AppConfig.buildNumber))", size: 13, weight: .regular, color: .secondaryLabelColor))
+        container.addArrangedSubview(Self.makeLabel("Your macOS application is running.", size: 13, weight: .medium, color: .labelColor))
 
         let quitButton = NSButton(title: "Quit \(AppConfig.appName)", target: self, action: #selector(handleQuitRequested(_:)))
         quitButton.bezelStyle = .rounded
