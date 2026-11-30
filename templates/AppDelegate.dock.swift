@@ -109,6 +109,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         win.center()
         win.title = AppConfig.appName
+        win.isReleasedWhenClosed = false
 
         let container = NSStackView()
         container.orientation = .vertical

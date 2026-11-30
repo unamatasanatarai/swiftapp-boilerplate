@@ -73,8 +73,19 @@ public enum AppTests {
         testRunner("Main window shows title, version and quit button") {
             let win = AppDelegate().createWindow()
             assert(win.title == AppConfig.appName)
+            assert(!win.isReleasedWhenClosed, "Main window must not be released when closed so it can be reopened from the Dock")
             let stack = win.contentView as? NSStackView
             assert(stack != nil && stack!.arrangedSubviews.contains { $0 is NSButton })
+        }
+
+        testRunner("Closing main window and reopening from Dock keeps window alive") {
+            let delegate = AppDelegate()
+            delegate.showWindow()
+            let reopenResult = delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
+            assert(reopenResult)
+            NSApp.windows.forEach { $0.close() }
+            assert(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false))
+            NSApp.windows.forEach { $0.close() }
         }
 
         testRunner("Quit shortcut detection from events") {
