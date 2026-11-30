@@ -152,4 +152,29 @@ if [[ "$bundle_id" != "$current_bundle_id" ]]; then
     printf '%s\n' "Note: Permissions granted to ${current_bundle_id} do not carry over to the new app ID."
 fi
 
+cleanup_answer="$(ask "Cleanup? (yes/no)" "no")"
+case "${cleanup_answer,,}" in
+y | yes)
+    printf '%s\n' "Removing boilerplate files..."
+    rm -rf "${project_dir}/templates" \
+        "${project_dir}/scripts/generate_icons.swift" \
+        "${project_dir}/scripts/generate_dmg_background.swift"
+    if [[ -f "${project_dir}/Makefile" ]]; then
+        tmp_makefile="$(mktemp "${TMPDIR:-/tmp}/Makefile.XXXXXX")"
+        awk '
+            /^\.PHONY:/ { gsub(/ setup/, ""); print; next }
+            /^## setup:/ { skip = 1; next }
+            skip && /^setup:/ { next }
+            skip && /^\t/ { next }
+            skip && /^$/ { skip = 0; next }
+            { skip = 0; print }
+        ' "${project_dir}/Makefile" >"$tmp_makefile"
+        cat "$tmp_makefile" >"${project_dir}/Makefile"
+        rm -f "$tmp_makefile"
+    fi
+    rm -f "${project_dir}/scripts/setup.sh"
+    printf '%s\n' "Removed templates/, asset generators, and make setup."
+    ;;
+esac
+
 printf '\n%s\n' "✅ Setup complete. Next: make run"
