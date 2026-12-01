@@ -9,6 +9,17 @@ cd "$project_dir"
 source "${script_dir}/config.sh"
 source "${script_dir}/build_helpers.sh"
 
+# BUILD_TIMING=1 prints how long each phase took (bash 5+).
+# EPOCHREALTIME uses the locale's decimal separator; awk needs a dot.
+phase_start="${EPOCHREALTIME:-}"
+phase_start="${phase_start/,/.}"
+phase() {
+    [[ "${BUILD_TIMING:-0}" == "1" && -n "$phase_start" ]] || return 0
+    local now="${EPOCHREALTIME/,/.}"
+    awk -v a="$phase_start" -v b="$now" -v n="$1" 'BEGIN { printf "   [%6.2fs] %s\n", b - a, n }' >&2
+    phase_start="$now"
+}
+
 cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/${APP_NAME,,}"
 mkdir -p "$cache_dir"
 
@@ -47,16 +58,19 @@ if [[ ! -d "$app_dir" ]]; then
 fi
 
 mkdir -p "$macos_dir" "$resources_dir"
+phase "setup"
 
 if [[ -d "Resources" ]]; then
     ensure_app_icon_icns "Resources"
-    cp -R Resources/. "${resources_dir}/"
+    # -c clones on APFS (no data copied); fall back to a plain copy elsewhere.
+    cp -cR Resources/. "${resources_dir}/" 2>/dev/null || cp -R Resources/. "${resources_dir}/"
 fi
 
 if [[ -f "VERSION" ]]; then
     cp "VERSION" "${resources_dir}/VERSION"
 fi
 printf '%s\n' "$build_number" >"${resources_dir}/BUILD_NUMBER"
+phase "copy resources"
 
 sources=()
 while IFS= read -r file; do
@@ -147,6 +161,7 @@ else
     rm -rf "$tmp_build_dir"
     trap - EXIT
 fi
+phase "compile"
 
 xml_escape() {
     local s="$1"
@@ -236,12 +251,14 @@ if [[ "$signing_identity" == "-" ]]; then
         exit 1
     fi
 fi
+phase "sign"
 
 if [[ "${DEBUG:-0}" != "1" && "${FAST_BUILD:-0}" != "1" ]] && [[ "$is_new_bundle" == true || "${REGISTER_CACHE:-0}" == "1" ]]; then
     printf '%s\n' "Refreshing macOS LaunchServices cache..."
     touch "$app_dir"
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -R "$app_dir" >/dev/null 2>&1 || true
     qlmanage -r cache >/dev/null 2>&1 || true
+    phase "LaunchServices"
 fi
 
 printf '%s\n' "✅ Build complete:"

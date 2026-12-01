@@ -93,6 +93,7 @@ write_output_file_map() {
     local obj_dir="$2"
     shift 2
     local src rel_id
+    local map_tmp="${map_file}.tmp"
 
     {
         printf '{\n'
@@ -107,7 +108,14 @@ write_output_file_map() {
             printf '  }'
         done
         printf '\n}\n'
-    } >"$map_file"
+    } >"$map_tmp"
+
+    # Rewrite the map only when the source list changed.
+    if cmp -s "$map_tmp" "$map_file"; then
+        rm -f "$map_tmp"
+    else
+        mv -f "$map_tmp" "$map_file"
+    fi
 }
 
 # Compile Swift sources incrementally using a persistent cache directory.
