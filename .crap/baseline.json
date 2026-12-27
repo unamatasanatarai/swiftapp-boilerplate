@@ -3,7 +3,7 @@
   "source_roots": [
     "Sources/App/"
   ],
-  "generated_at": "2026-12-27T20:36:38.369642+00:00",
+  "generated_at": "2026-12-27T20:37:52.873380+00:00",
   "threshold": 6.0,
   "inputs": "Region coverage from <code>llvm-cov export</code>; cyclomatic complexity from lexed Swift tokens over each function's exact source range, nested closures scored separately. %%SKIPPED%% implicit closures are counted in their parents.",
   "summary": {
