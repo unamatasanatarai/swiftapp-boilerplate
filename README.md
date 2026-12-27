@@ -11,7 +11,7 @@
 ![Build](https://img.shields.io/badge/Build-Make%20%2B%20swiftc-4EAA25?logo=gnu-bash&logoColor=white)
 ![License](https://img.shields.io/badge/License-GPL--2.0-blue.svg)
 
-A zero-dependency macOS application boilerplate written in native Swift and AppKit. It provides a configurable foundation for menu bar apps, standard Dock/window desktop apps, or hybrid applications without requiring an `.xcodeproj`. The repository replaces Xcode build overhead with direct `swiftc` compilation, incremental debug builds, TCC-persistent ad-hoc code signing, universal DMG packaging, and automated release workflows.
+A zero-dependency macOS application boilerplate written in native Swift and AppKit. It provides a configurable foundation for menu bar apps, standard Dock/window desktop apps, or hybrid applications without requiring an `.xcodeproj`. The repository replaces Xcode build overhead with direct `swiftc` compilation, incremental debug builds, TCC-persistent ad-hoc code signing, universal DMG packaging, and a `ggrel` release hook.
 
 ## Features
 
@@ -22,8 +22,8 @@ A zero-dependency macOS application boilerplate written in native Swift and AppK
 - **TCC-Persistent Ad-Hoc Code Signing**: Signs `.app` bundles with hardened runtime (`--options runtime`) and a designated requirement pinned to `BUNDLE_ID` (`designated => identifier "<BUNDLE_ID>"`) so macOS permissions persist across local rebuilds.
 - **Lazy Window, About Link & Double-Cmd+Q HUD**: `AppDelegate` allocates the main `NSWindow` lazily on demand, adds a clickable `AppConfig.repositoryURL` link to the standard About panel, and intercepts `Cmd+Q` with a floating, click-through `RoundedHUDView` (`Press ⌘Q again to quit`) within a 2-second window.
 - **One-Shot Setup & Optional Cleanup**: `make setup` configures `scripts/config.sh`, `Package.swift`, and `AppDelegate.swift`, then asks `Cleanup? (yes/no)` to optionally remove `templates/`, asset generators, `scripts/setup.sh`, and the `setup` Makefile target.
-- **Code Coverage & CRAP Quality Gate**: `make coverage` exports LLVM coverage (`build/coverage/export.json`), and `make crap` enforces a per-function CRAP score `<= 6` against `tools/crap/baseline.json`.
-- **Automated Release Workflow**: `make release <x.y.z>` validates semantic versions and git state, summarizes commits via the Gemini API, runs unit tests, builds the DMG, commits `VERSION` and `BUILD_NUMBER`, tags `v<x.y.z>`, pushes, and publishes a GitHub Release via `gh`.
+- **Code Coverage & CRAP Quality Gate**: `make coverage` exports LLVM coverage (`build/coverage/export.json`), and the global `crap` CLI (`crap check`, configured in `.crap.toml`) enforces a per-function CRAP score `<= 6` against `.crap/baseline.json`.
+- **Release Hook**: Releases are cut with the global `ggrel` CLI; `.release.sh` tells it to run the unit tests, build the DMG, amend `BUILD_NUMBER`, and attach `build/<APP_NAME>-<version>.dmg` to the GitHub Release.
 
 ## Tech Stack
 
@@ -31,12 +31,12 @@ A zero-dependency macOS application boilerplate written in native Swift and AppK
 - **Frameworks**: AppKit, Cocoa, Foundation, `os.Logger`
 - **Build & Packaging**: GNU Make, Bash, `swiftc`, `lipo`, `codesign`, `sips`, `iconutil`, `PlistBuddy`
 - **Testing**: Native Swift test runner (`Tests/AppTests/TestMain.swift`)
-- **Release Tooling**: Git, `curl`, `jq`, GitHub CLI (`gh`), Gemini API
+- **Release & Quality Tooling**: `ggrel` (releases), `crap` (CRAP score gate)
 
 ## Project Structure
 
 ```text
-Makefile                        Build, run, test, DMG, and release orchestration
+Makefile                        Build, run, test, and DMG orchestration
 Package.swift                   Swift Package Manager manifest (macOS 12.0+)
 VERSION                         Semantic version (X.Y.Z)
 BUILD_NUMBER                    Auto-incrementing build counter
@@ -69,11 +69,11 @@ scripts/
   test.sh                       Incremental unit test compilation and execution
   coverage.sh                   Instrumented test run and LLVM coverage export
   build_dmg.sh                  Universal release build and styled DMG packaging
-  release.sh                    Release validation, Gemini release notes, and publishing
   generate_icons.swift          Utility script to regenerate a placeholder AppIcon.png
   generate_dmg_background.swift Utility script to regenerate placeholder DMG backgrounds
-tools/
-  crap/                         CRAP complexity/coverage gate runner and baseline
+.crap.toml                      Settings for the global `crap` CLI
+.crap/baseline.json             Committed CRAP baseline
+tools/crap/DECRAPIFY.md         Workflow for bringing CRAP scores under the threshold
 ```
 
 ## Installation
@@ -83,7 +83,7 @@ tools/
 - macOS 12.0 or later
 - Xcode Command Line Tools (`swiftc`, `xcrun`, `codesign`, `lipo`, `sips`, `iconutil`)
 - `make` and `bash`
-- For `make release` only: `git`, `curl`, `jq`, `gh` (authenticated), and a `GEMINI_API_KEY` environment variable
+- For the quality gate: the `crap` CLI; for releases: the `ggrel` CLI
 
 ### Setup
 
@@ -111,12 +111,12 @@ make setup
 | `make kill` | Terminate running instances of the app |
 | `make test` | Compile and run the native Swift unit test suite |
 | `make coverage` | Run tests with coverage instrumentation (`build/coverage/export.json`) |
-| `make crap` | Recompute coverage and fail if any function exceeds the CRAP threshold (`<= 6`) |
-| `make crap-baseline` | Regenerate `tools/crap/baseline.{json,html}` |
 | `make dmg` | Build universal (`arm64` + `x86_64`) `.app` and styled DMG package |
-| `make release <x.y.z>` | Run tests, build DMG, generate release notes, tag, push, and publish |
 | `make revoke` | Reset TCC permissions (`tccutil`) and flush LaunchServices and QuickLook caches |
 | `make clean` | Remove `build/`, `.build/`, and `/tmp/RunSwiftTests*` |
+| `crap check` | Fail if any function exceeds the CRAP threshold (`<= 6`) or regresses vs `.crap/baseline.json` |
+| `crap baseline` | Accept the current scores as the new `.crap/baseline.json` |
+| `ggrel` | Cut a release using the `.release.sh` hook (tests, DMG, tag, GitHub Release) |
 
 ## Configuration
 
@@ -135,11 +135,10 @@ Application and build settings live in `scripts/config.sh` and support environme
 | `LS_UI_ELEMENT` | `false` | Sets `LSUIElement` in `Info.plist` (`true` hides Dock icon) |
 | `COPYRIGHT` | `Copyright © <year>. All rights reserved.` | `NSHumanReadableCopyright` in `Info.plist` |
 
-Additional build and release controls:
+Additional build controls:
 
 - `VERSION` and `BUILD_NUMBER` files are the single source of truth for `CFBundleShortVersionString` and `CFBundleVersion`. Every build increments `BUILD_NUMBER`.
 - `DEBUG=1`, `FAST_BUILD=1`, and `REGISTER_CACHE=1` control debug compilation and LaunchServices/QuickLook cache refreshes in `scripts/build.sh`.
-- `GEMINI_API_KEY` (required for `make release`) and `GEMINI_MODEL` (default: `gemini-3.8-flash`) configure release note generation in `scripts/release.sh`.
 
 ## Tests
 
@@ -148,12 +147,12 @@ The test suite uses a custom native runner in `Tests/AppTests/TestMain.swift` wi
 ```bash
 make test
 make coverage
-make crap
+crap check
 ```
 
 - `scripts/test.sh` compiles `Sources/App/*.swift` (excluding `@main`) together with `Tests/AppTests/*.swift` incrementally into `.build/test/RunSwiftTests` and executes all assertions, reporting per-test and total execution times.
 - `scripts/coverage.sh` builds with `-profile-generate -profile-coverage-mapping` and exports LLVM coverage JSON to `build/coverage/export.json`.
-- `tools/crap/run.sh --recompute` evaluates cyclomatic complexity and coverage per function, failing if any function exceeds a CRAP score of `6` or regresses against `tools/crap/baseline.json`.
+- `crap check` (settings in `.crap.toml`) reruns `scripts/coverage.sh` when sources changed (`--recompute` forces it), evaluates cyclomatic complexity and coverage per function, and fails if any function exceeds a CRAP score of `6` or regresses against `.crap/baseline.json`. Reports go to `.crap/report.{json,html}`.
 
 ## License
 

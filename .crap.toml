@@ -1,0 +1,11 @@
+# Settings for the global `crap` CLI (crap check / crap baseline / crap report).
+# Paths are relative to this file.
+
+name = "swift-boilerplate"
+source_roots = ["Sources/App"]
+export_json = "build/coverage/export.json"
+coverage_command = "./scripts/coverage.sh"
+threshold = 6
+baseline = ".crap/baseline.json"
+report_dir = ".crap"
+include_implicit = false
